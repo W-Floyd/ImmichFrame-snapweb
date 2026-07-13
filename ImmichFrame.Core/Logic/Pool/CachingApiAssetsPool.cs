@@ -4,9 +4,19 @@ using ImmichFrame.Core.Interfaces;
 
 namespace ImmichFrame.Core.Logic.Pool;
 
-public abstract class CachingApiAssetsPool(IApiCache apiCache, ImmichApi immichApi, IAccountSettings accountSettings) : IAssetPool
+public abstract class CachingApiAssetsPool : IAssetPool
 {
+    protected readonly IApiCache ApiCache;
+    protected readonly ImmichApi ImmichApi;
+    protected readonly IAccountSettings AccountSettings;
     private readonly Random _random = new();
+
+    protected CachingApiAssetsPool(IApiCache apiCache, ImmichApi immichApi, IAccountSettings accountSettings)
+    {
+        ApiCache = apiCache;
+        ImmichApi = immichApi;
+        AccountSettings = accountSettings;
+    }
 
     public async Task<long> GetAssetCount(CancellationToken ct = default)
     {
@@ -20,9 +30,9 @@ public abstract class CachingApiAssetsPool(IApiCache apiCache, ImmichApi immichA
 
     private async Task<IEnumerable<AssetResponseDto>> AllAssets(CancellationToken ct = default)
     {
-        var excludedAlbumAssets = await apiCache.GetOrAddAsync($"{GetType().FullName}_ExcludedAlbums", () => AssetHelper.GetExcludedAlbumAssets(immichApi, accountSettings));
+        var excludedAlbumAssets = await ApiCache.GetOrAddAsync($"{GetType().FullName}_ExcludedAlbums", () => AssetHelper.GetExcludedAlbumAssets(ImmichApi, AccountSettings));
 
-        return await apiCache.GetOrAddAsync(GetType().FullName!, () => LoadAssets().ApplyAccountFilters(accountSettings, excludedAlbumAssets));
+        return await ApiCache.GetOrAddAsync(GetType().FullName!, () => LoadAssets().ApplyAccountFilters(AccountSettings, excludedAlbumAssets));
     }
 
     protected abstract Task<IEnumerable<AssetResponseDto>> LoadAssets(CancellationToken ct = default);

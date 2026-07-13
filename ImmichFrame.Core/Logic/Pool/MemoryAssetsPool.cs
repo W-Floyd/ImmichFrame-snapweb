@@ -12,7 +12,7 @@ public class MemoryAssetsPool(ImmichApi immichApi, IAccountSettings accountSetti
         var searchDate = DateTimeOffset.Now;
         // Immich requires the "for" parameter to carry a timezone offset. NSwag strips it during
         // query serialization, so it is re-added in ImmichApi.PrepareRequest (see EnsureTimezoneOffset).
-        var memories = await immichApi.SearchMemoriesAsync(searchDate, null, null, null, null, null, ct);
+        var memories = await ImmichApi.SearchMemoriesAsync(searchDate, null, null, null, null, null, ct);
 
         var memoryAssets = new List<AssetResponseDto>();
         foreach (var memory in memories)
@@ -20,7 +20,7 @@ public class MemoryAssetsPool(ImmichApi immichApi, IAccountSettings accountSetti
             var assets = memory.Assets.ToList();
             var yearsAgo = searchDate.Year - memory.Data.Year;
 
-            if (!accountSettings.ShowVideos)
+            if (!AccountSettings.ShowVideos)
             {
                 assets = assets.Where(a => a.Type == AssetTypeEnum.IMAGE).ToList();
             }
@@ -29,7 +29,7 @@ public class MemoryAssetsPool(ImmichApi immichApi, IAccountSettings accountSetti
             {
                 if (asset.ExifInfo == null)
                 {
-                    var assetInfo = await immichApi.GetAssetInfoAsync(asset.Id, null, null, ct);
+                    var assetInfo = await ImmichApi.GetAssetInfoAsync(asset.Id, null, null, ct);
                     asset.ExifInfo = assetInfo.ExifInfo;
                     asset.People = assetInfo.People;
                 }
