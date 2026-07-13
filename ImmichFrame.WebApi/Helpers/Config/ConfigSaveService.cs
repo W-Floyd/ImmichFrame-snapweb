@@ -2,13 +2,15 @@ using System.Reflection;
 using System.Text.Json;
 using ImmichFrame.Core.Interfaces;
 using ImmichFrame.WebApi.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
 using YamlDotNet.Serialization;
 
 namespace ImmichFrame.WebApi.Helpers.Config;
 
 public record SaveResult(string? Warning, string? EnvVars);
 
-public class ConfigSaveService(ConfigPathProvider pathProvider, IServerSettings serverSettings, ConfigSourceProvider configSource, IReloadableLogic reloadableLogic, ConfigChangeNotifier changeNotifier)
+public class ConfigSaveService(ConfigPathProvider pathProvider, IServerSettings serverSettings, ConfigSourceProvider configSource, IOptionsMonitorCache<JwtBearerOptions> jwtOptionsCache, IReloadableLogic reloadableLogic, ConfigChangeNotifier changeNotifier)
 {
     /// <summary>
     /// Applies <paramref name="updated"/> in memory immediately, then attempts to persist to disk.
@@ -19,7 +21,13 @@ public class ConfigSaveService(ConfigPathProvider pathProvider, IServerSettings 
     {
         // Always apply in memory first so settings take effect regardless of disk state.
         var general = updated.GeneralSettingsImpl ?? new GeneralSettings();
+        bool oidcChanged =
+            serverSettings.GeneralSettings.OidcAuthority != general.OidcAuthority ||
+            serverSettings.GeneralSettings.OidcClientId != general.OidcClientId ||
+            serverSettings.GeneralSettings.OidcScopes != general.OidcScopes;
         UpdateGeneralSettingsInMemory(general);
+        if (oidcChanged)
+            jwtOptionsCache.TryRemove("OidcBearer");
         UpdateAccountsInMemory(updated.AccountsImpl ?? []);
         reloadableLogic.Reload(serverSettings.Accounts);
         changeNotifier.NotifyAll();
@@ -152,6 +160,10 @@ public class ConfigSaveService(ConfigPathProvider pathProvider, IServerSettings 
         dst.WeatherLatLong = src.WeatherLatLong;
         dst.Webhook = src.Webhook;
         dst.AuthenticationSecret = src.AuthenticationSecret;
+        dst.OidcAuthority = src.OidcAuthority;
+        dst.OidcClientId = src.OidcClientId;
+        dst.OidcScopes = src.OidcScopes;
+        dst.OidcProtectFrame = src.OidcProtectFrame;
     }
 
     private void UpdateAccountsInMemory(IEnumerable<ServerAccountSettings> src)
