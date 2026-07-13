@@ -57,6 +57,9 @@ public class ServerSettingsV1 : IConfigSettable
     public bool ImageFill { get; set; } = false;
     public bool PlayAudio { get; set; } = false;
     public string Layout { get; set; } = "splitview";
+    public bool SnapAudio { get; set; } = false;
+    public string? SnapserverUrl { get; set; }
+    public bool KeepAwake { get; set; } = false;
     public bool OidcProtectFrame { get; set; } = false;
 }
 
@@ -145,6 +148,9 @@ public class ServerSettingsV1Adapter(ServerSettingsV1 _delegate) : IServerSettin
         public bool PlayAudio => _delegate.PlayAudio;
         public string Layout => _delegate.Layout;
         public string Language => _delegate.Language;
+        public bool SnapAudio => _delegate.SnapAudio;
+        public string? SnapserverUrl => _delegate.SnapserverUrl;
+        public bool KeepAwake => _delegate.KeepAwake;
         public string? OidcAuthority => null;
         public string? OidcClientId => null;
         public string? OidcScopes => null;

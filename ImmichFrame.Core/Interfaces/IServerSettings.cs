@@ -1,4 +1,4 @@
-namespace ImmichFrame.Core.Interfaces
+﻿namespace ImmichFrame.Core.Interfaces
 {
     public interface IServerSettings
     {

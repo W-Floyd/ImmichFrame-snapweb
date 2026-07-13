@@ -385,6 +385,18 @@
 						<input type="checkbox" bind:checked={settings.General!.playAudio} />
 						<span>Play Audio</span>
 					</label>
+					<label class="settings-toggle">
+						<input type="checkbox" bind:checked={settings.General!.snapAudio} />
+						<span>Snapcast Audio</span>
+					</label>
+					<label class="settings-toggle">
+						<input type="checkbox" bind:checked={settings.General!.keepAwake} />
+						<span>Keep Awake</span>
+					</label>
+					<label class="col-span-2 flex flex-col gap-1">
+						<span class="text-sm text-white/60">Snapserver URL</span>
+						<input type="text" bind:value={settings.General!.snapserverUrl} class="settings-input" placeholder="ws://snapserver:1780" />
+					</label>
 				</div>
 			</section>
 
