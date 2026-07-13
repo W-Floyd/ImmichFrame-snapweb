@@ -104,6 +104,13 @@ General:
   PlayAudio: false  # boolean
   # Allow two portrait images to be displayed next to each other
   Layout: 'splitview'  # single | splitview
+  # OIDC / SSO — see the SSO with Authentik guide for setup instructions.
+  OidcAuthority: null   # string, e.g. https://auth.example.com/application/o/immichframe/
+  OidcClientId: null    # string, e.g. immichframe
+  OidcScopes: null      # string, defaults to 'openid profile'
+  OidcProtectFrame: false  # boolean, require login to view the slideshow
+  # Play a silent audio loop to prevent inactivity timeout (e.g. on Portal devices).
+  KeepAwake: false  # boolean
 
 # multiple accounts permitted
 Accounts:
