@@ -35,7 +35,11 @@
     "ImagePan": true,
     "ImageFill": true,
     "PlayAudio": true,
-    "Layout": "Layout_TEST"
+    "Layout": "Layout_TEST",
+    "OidcAuthority": "OidcAuthority_TEST",
+    "OidcClientId": "OidcClientId_TEST",
+    "OidcScopes": "OidcScopes_TEST",
+    "OidcProtectFrame": true
   },
   "Accounts": [
     {

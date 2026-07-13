@@ -57,6 +57,7 @@ public class ServerSettingsV1 : IConfigSettable
     public bool ImageFill { get; set; } = false;
     public bool PlayAudio { get; set; } = false;
     public string Layout { get; set; } = "splitview";
+    public bool OidcProtectFrame { get; set; } = false;
 }
 
 /// <summary>
@@ -144,6 +145,10 @@ public class ServerSettingsV1Adapter(ServerSettingsV1 _delegate) : IServerSettin
         public bool PlayAudio => _delegate.PlayAudio;
         public string Layout => _delegate.Layout;
         public string Language => _delegate.Language;
+        public string? OidcAuthority => null;
+        public string? OidcClientId => null;
+        public string? OidcScopes => null;
+        public bool OidcProtectFrame => _delegate.OidcProtectFrame;
 
         public void Validate() { }
     }

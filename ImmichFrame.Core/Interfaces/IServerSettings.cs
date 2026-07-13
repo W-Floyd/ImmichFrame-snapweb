@@ -31,6 +31,11 @@ namespace ImmichFrame.Core.Interfaces
 
     public interface IGeneralSettings : IClientSettings, IServerBehaviorSettings
     {
+        public string? OidcAuthority { get; }
+        public string? OidcClientId { get; }
+        public string? OidcScopes { get; }
+        public bool OidcProtectFrame { get; }
+
         public void Validate();
     }
 }
