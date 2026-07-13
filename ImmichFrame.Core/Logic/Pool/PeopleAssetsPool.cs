@@ -9,7 +9,7 @@ public class PersonAssetsPool(IApiCache apiCache, ImmichApi immichApi, IAccountS
     {
         var personAssets = new List<AssetResponseDto>();
 
-        var people = accountSettings.People;
+        var people = AccountSettings.People;
         if (people == null)
         {
             return personAssets;
@@ -31,12 +31,12 @@ public class PersonAssetsPool(IApiCache apiCache, ImmichApi immichApi, IAccountS
                     WithPeople = true
                 };
 
-                if (!accountSettings.ShowVideos)
+                if (!AccountSettings.ShowVideos)
                 {
                     metadataBody.Type = AssetTypeEnum.IMAGE;
                 }
 
-                var personInfo = await immichApi.SearchAssetsAsync(null, null, metadataBody, ct);
+                var personInfo = await ImmichApi.SearchAssetsAsync(null, null, metadataBody, ct);
 
                 total = personInfo.Assets.Total;
 

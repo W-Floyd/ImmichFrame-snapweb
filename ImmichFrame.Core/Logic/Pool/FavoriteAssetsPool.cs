@@ -23,12 +23,12 @@ public class FavoriteAssetsPool(IApiCache apiCache, ImmichApi immichApi, IAccoun
                 WithPeople = true
             };
 
-            if (!accountSettings.ShowVideos)
+            if (!AccountSettings.ShowVideos)
             {
                 metadataBody.Type = AssetTypeEnum.IMAGE;
             }
 
-            var favoriteInfo = await immichApi.SearchAssetsAsync(null, null, metadataBody, ct);
+            var favoriteInfo = await ImmichApi.SearchAssetsAsync(null, null, metadataBody, ct);
 
             total = favoriteInfo.Assets.Total;
 
