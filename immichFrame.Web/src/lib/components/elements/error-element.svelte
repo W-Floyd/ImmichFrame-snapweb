@@ -15,7 +15,7 @@
 	let { message = '', authError: authError = false }: Props = $props();
 	let retryMessage = $derived(
 		!authError
-			? 'The page will automatically refresh every 30 seconds until a connection is re-established.'
+			? 'Retrying automatically until a connection is re-established.'
 			: ''
 	);
 </script>

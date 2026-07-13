@@ -1,4 +1,4 @@
-namespace ImmichFrame.Core.Interfaces
+﻿namespace ImmichFrame.Core.Interfaces
 {
     public interface IServerSettings
     {
@@ -66,6 +66,9 @@ namespace ImmichFrame.Core.Interfaces
         public bool PlayAudio { get; }
         public string Layout { get; }
         public string Language { get; }
+        public bool SnapAudio { get; }
+        public string? SnapserverUrl { get; }
+        public bool KeepAwake { get; }
         public string? OidcAuthority { get; }
         public string? OidcClientId { get; }
         public string? OidcScopes { get; }

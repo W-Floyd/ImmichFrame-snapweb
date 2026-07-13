@@ -12,7 +12,9 @@
 	import Clock from '../elements/clock.svelte';
 	import Appointments from '../elements/appointments.svelte';
 	import LoadingElement from '../elements/LoadingElement.svelte';
+	import SnapAudio from '../elements/snap-audio.svelte';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
 	import { ProgressBarLocation, ProgressBarStatus } from '../elements/progress-bar.types';
 	import { isImageAsset, isVideoAsset } from '$lib/constants/asset-type';
 	import { fetchOidcConfig, signinRedirect, getAccessToken } from '$lib/oidc';
@@ -44,6 +46,7 @@
 	let progressBarStatus: ProgressBarStatus = $state(ProgressBarStatus.Playing);
 	let progressBar: ProgressBar = $state() as ProgressBar;
 	let assetComponent: AssetComponentInstance = $state() as AssetComponentInstance;
+	let configInterval = $derived($configStore.interval ?? 20);
 	let currentDuration: number = $state($configStore.interval ?? 20);
 
 	let consecutiveErrorSkips = 0;
@@ -73,9 +76,38 @@
 	let unsubscribeRestart: () => void;
 	let unsubscribeStop: () => void;
 	let refreshInterval: number;
+	let pokeInterval: number | undefined;
+	let keepAwakeCtx: AudioContext | null = null;
+	let wakeLock: WakeLockSentinel | null = null;
+	let errorWakeLock: WakeLockSentinel | null = null;
+	let isFullscreen: boolean = $state(!!document.fullscreenElement);
 
 	let cursorVisible = $state(true);
 	let authChecked = $state(false);
+
+	// Hold a Wake Lock while the error screen is visible so the Portal doesn't
+	// navigate home due to inactivity — independent of the keepAwake setting.
+	$effect(() => {
+		if (error && 'wakeLock' in navigator) {
+			navigator.wakeLock.request('screen').then(lock => { errorWakeLock = lock; }).catch(() => {});
+		} else if (!error && errorWakeLock) {
+			errorWakeLock.release().catch(() => {});
+			errorWakeLock = null;
+		}
+	});
+
+	$effect(() => {
+		if ($configStore.primaryColor)
+			document.documentElement.style.setProperty('--primary-color', $configStore.primaryColor);
+		if ($configStore.secondaryColor)
+			document.documentElement.style.setProperty('--secondary-color', $configStore.secondaryColor);
+		if ($configStore.baseFontSize)
+			document.documentElement.style.fontSize = $configStore.baseFontSize;
+	});
+
+	$effect(() => {
+		currentDuration = configInterval;
+	});
 
 	const clientIdentifier = page.url.searchParams.get('client');
 	const authsecret = page.url.searchParams.get('authsecret');
@@ -152,11 +184,24 @@
 
 			error = false;
 			assetBacklog = assetRequest.data.filter(
-				(asset) => isImageAsset(asset) || isVideoAsset(asset)
+				(asset: api.AssetResponseDto) => isImageAsset(asset) || isVideoAsset(asset)
 			);
 		} catch {
 			error = true;
 		}
+	}
+
+	async function retryAfterError(): Promise<boolean> {
+		await loadAssets();
+		if (error) return false;
+		// Resume the slideshow from a clean state
+		assetBacklog = [];
+		assetHistory = [];
+		displayingAssets = [];
+		authError = false;
+		errorMessage = '';
+		await handleDone(false, true);
+		return true;
 	}
 
 	let isHandlingAssetTransition = $state(false);
@@ -313,8 +358,7 @@
 		const durations = assets
 			.map((asset) => getAssetDurationSeconds(asset))
 			.filter((value) => value > 0);
-		const fallback = $configStore.interval ?? 20;
-		currentDuration = durations.length ? Math.max(...durations) : fallback;
+		currentDuration = durations.length ? Math.max(...durations) : configInterval;
 	}
 
 	function getAssetDurationSeconds(asset: api.AssetResponseDto) {
@@ -444,25 +488,115 @@
 			getNextAssets();
 		})();
 
+		// Auto-enter fullscreen — Portal ambient mode is suppressed when the browser
+		// is fullscreen. Delay slightly so the gesture counts as user-initiated.
+		setTimeout(() => {
+			if (!document.fullscreenElement) {
+				document.documentElement.requestFullscreen().catch(() => {});
+			}
+		}, 500);
+
+		if ($configStore.keepAwake) {
+			// Periodic synthetic pointer event — resets the Portal launcher's inactivity
+			// timer without triggering cursor visibility (non-bubbling, targeted at body).
+			pokeInterval = window.setInterval(() => {
+				document.body.dispatchEvent(new PointerEvent('pointermove', {
+					bubbles: false, cancelable: false, clientX: 0, clientY: 0
+				}));
+			}, 30_000);
+
+			// Synthetic 1×1 video stream — signals active video playback to the Android OS,
+			// suppressing the Portal's ambient mode which ignores audio-only activity.
+			try {
+				const canvas = document.createElement('canvas');
+				canvas.width = 1;
+				canvas.height = 1;
+				const ctx = canvas.getContext('2d');
+				if (ctx && 'captureStream' in canvas) {
+					const stream = (canvas as any).captureStream(1);
+					const vid = document.createElement('video');
+					vid.srcObject = stream;
+					vid.muted = true;
+					vid.playsInline = true;
+					vid.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';
+					document.body.appendChild(vid);
+					vid.play().catch(() => {});
+					// Tick the canvas so the stream has frames
+					setInterval(() => ctx.clearRect(0, 0, 1, 1), 1000);
+				}
+			} catch { /* unsupported — silent fallback */ }
+		}
+
+		if ($configStore.keepAwake && !$configStore.snapAudio) {
+			// Try Wake Lock API first — purpose-built for keeping the screen on.
+			// Re-acquire on visibility change since the browser releases it when the page hides.
+			if ('wakeLock' in navigator) {
+				const acquireWakeLock = async () => {
+					try {
+						wakeLock = await navigator.wakeLock.request('screen');
+					} catch {
+						wakeLock = null;
+					}
+				};
+				acquireWakeLock();
+				document.addEventListener('visibilitychange', () => {
+					if (document.visibilityState === 'visible') acquireWakeLock();
+				});
+			}
+
+			// Silent audio loop as fallback (also helps on devices that respond to audio activity).
+			const startKeepAwake = () => {
+				if (keepAwakeCtx) return;
+				try {
+					keepAwakeCtx = new AudioContext();
+					const buf = keepAwakeCtx.createBuffer(1, keepAwakeCtx.sampleRate, keepAwakeCtx.sampleRate);
+					const src = keepAwakeCtx.createBufferSource();
+					src.buffer = buf;
+					src.loop = true;
+					src.connect(keepAwakeCtx.destination);
+					src.start();
+				} catch {
+					keepAwakeCtx = null;
+				}
+			};
+			try {
+				startKeepAwake();
+			} catch {
+				document.addEventListener('click', startKeepAwake, { once: true });
+			}
+		}
+
 		window.addEventListener('mousemove', showCursor);
 		window.addEventListener('click', showCursor);
 
-		// 30 second reload on error
-		refreshInterval = window.setInterval(() => {
-			if (error) window.location.reload();
+		const configEvents = new EventSource('/api/Config/events');
+		configEvents.addEventListener('config-updated', async () => {
+			const result = await api.getConfig({ clientIdentifier: '' });
+			configStore.ps(result.data);
+			if (error) await retryAfterError();
+		});
+
+		const onFullscreenChange = () => {
+			isFullscreen = !!document.fullscreenElement;
+		};
+		document.addEventListener('fullscreenchange', onFullscreenChange);
+
+		// Retry in-place on error rather than reloading the page, which can navigate
+		// away on some WebViews (e.g. Meta Portal). Falls back to a page reload only
+		// if the in-place retry itself fails repeatedly.
+		let errorRetryCount = 0;
+		refreshInterval = window.setInterval(async () => {
+			if (error) {
+				const recovered = await retryAfterError();
+				if (!recovered) {
+					errorRetryCount++;
+					if (errorRetryCount >= 3) window.location.reload();
+				} else {
+					errorRetryCount = 0;
+				}
+			}
 		}, RELOAD_ON_ERROR_MS);
 
-		if ($configStore.primaryColor) {
-			document.documentElement.style.setProperty('--primary-color', $configStore.primaryColor);
-		}
-
-		if ($configStore.secondaryColor) {
-			document.documentElement.style.setProperty('--secondary-color', $configStore.secondaryColor);
-		}
-
-		if ($configStore.baseFontSize) {
-			document.documentElement.style.fontSize = $configStore.baseFontSize;
-		}
 
 		unsubscribeRestart = restartProgress.subscribe((value) => {
 			if (value) {
@@ -481,10 +615,19 @@
 		return () => {
 			window.removeEventListener('mousemove', showCursor);
 			window.removeEventListener('click', showCursor);
+			document.removeEventListener('fullscreenchange', onFullscreenChange);
+			configEvents.close();
 			window.clearInterval(refreshInterval);
 			window.clearTimeout(timeoutId);
 			window.clearTimeout(videoStallTimeout);
 			window.clearTimeout(watchdogTimer);
+			keepAwakeCtx?.close();
+			keepAwakeCtx = null;
+			wakeLock?.release();
+			wakeLock = null;
+			errorWakeLock?.release();
+			errorWakeLock = null;
+			window.clearInterval(pokeInterval);
 		};
 	});
 
@@ -617,6 +760,11 @@
 			bind:status={progressBarStatus}
 			bind:infoVisible
 			overlayVisible={cursorVisible}
+			goToSettings={() => {
+				const secret = $authSecretStore;
+				const params = secret ? `?authsecret=${encodeURIComponent(secret)}` : '';
+				goto(`/settings${params}`);
+			}}
 		/>
 
 		<ProgressBar
@@ -631,5 +779,34 @@
 	{:else}
 		<LoadingElement />
 	{/if}
+
+	{#if $configStore.snapAudio}
+		<SnapAudio snapserverUrl={$configStore.snapserverUrl} visible={cursorVisible} />
+	{/if}
+
+
+	<button
+		type="button"
+		onclick={() => {
+			if (document.fullscreenElement) {
+				document.exitFullscreen().catch(() => {});
+			} else {
+				document.documentElement.requestFullscreen().catch(() => {});
+			}
+		}}
+		class="fixed top-4 left-4 z-[110] rounded-full bg-black/50 px-2.5 py-2 text-white/70 backdrop-blur-sm border-0 cursor-pointer hover:text-white hover:bg-black/70 transition-colors transition-opacity duration-500 {cursorVisible ? 'opacity-100' : 'opacity-0'}"
+		title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+		aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+	>
+		{#if isFullscreen}
+			<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+			</svg>
+		{:else}
+			<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+			</svg>
+		{/if}
+	</button>
 </section>
 {/if}

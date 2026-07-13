@@ -28,6 +28,9 @@ export type GeneralSettingsDto = {
 	imageFill?: boolean;
 	playAudio?: boolean;
 	layout?: string;
+	snapAudio?: boolean;
+	snapserverUrl?: string | null;
+	keepAwake?: boolean;
 	renewImagesDuration?: number;
 	webcalendars?: string[];
 	refreshAlbumPeopleInterval?: number;

@@ -35,6 +35,9 @@ General:
   ImageFill: true
   PlayAudio: true
   Layout: Layout_TEST
+  KeepAwake: true
+  SnapAudio: true
+  SnapserverUrl: SnapserverUrl_TEST
   OidcAuthority: OidcAuthority_TEST
   OidcClientId: OidcClientId_TEST
   OidcScopes: OidcScopes_TEST
