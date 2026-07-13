@@ -22,6 +22,11 @@ namespace ImmichFrame.Core.Interfaces
 
     }
 
+    public interface IReloadableLogic
+    {
+        void Reload(IEnumerable<IAccountSettings> accounts);
+    }
+
     public interface IAccountSelectionStrategy
     {
         void Initialize(IList<IAccountImmichFrameLogic> accounts);

@@ -22,6 +22,11 @@ public class BloomFilterAssetAccountTracker(ILogger<BloomFilterAssetAccountTrack
         return FilterBuilder.Build(await account.GetTotalAssets());
     }
 
+    public void Reset()
+    {
+        logicToFilter = new Dictionary<IAccountImmichFrameLogic, IBloomFilter>();
+    }
+
     public T ForAsset<T>(Guid assetId, Func<IAccountImmichFrameLogic, T> f)
     {
         foreach (var entry in logicToFilter)

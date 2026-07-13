@@ -66,7 +66,9 @@ builder.Services.AddHttpClient(); // Ensures IHttpClientFactory is available
 builder.Services.AddTransient<Func<IAccountSettings, IAccountImmichFrameLogic>>(srv =>
     account => ActivatorUtilities.CreateInstance<PooledImmichFrameLogic>(srv, account));
 
-builder.Services.AddSingleton<IImmichFrameLogic, MultiImmichFrameLogicDelegate>();
+builder.Services.AddSingleton<MultiImmichFrameLogicDelegate>();
+builder.Services.AddSingleton<IImmichFrameLogic>(srv => srv.GetRequiredService<MultiImmichFrameLogicDelegate>());
+builder.Services.AddSingleton<IReloadableLogic>(srv => srv.GetRequiredService<MultiImmichFrameLogicDelegate>());
 
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
