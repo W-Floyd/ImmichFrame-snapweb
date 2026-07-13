@@ -2,8 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Prevent OS/browser dark mode from recoloring elements — color-scheme is not inherited
+   so we must set it on every element, not just :root. The meta tag covers most browsers
+   but some WebViews (e.g. Meta Portal) require this belt-and-suspenders approach. */
+*, *::before, *::after {
+	color-scheme: only light;
+	forced-color-adjust: none;
+}
+
 @layer base {
 	:root {
+		color-scheme: only light;
 		/* light */
 		--immich-primary: 66 80 175;
 		--immich-bg: 255 255 255;
@@ -53,7 +62,7 @@
 }
 
 :root:not(.dark) {
-	color-scheme: light;
+	color-scheme: only light;
 }
 
 html {

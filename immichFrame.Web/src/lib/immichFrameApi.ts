@@ -228,6 +228,9 @@ export type ClientSettingsDto = {
     playAudio?: boolean;
     layout?: string | null;
     language?: string | null;
+    snapAudio?: boolean;
+    snapserverUrl?: string | null;
+    keepAwake?: boolean;
 };
 export type IWeather = {
     location?: string | null;

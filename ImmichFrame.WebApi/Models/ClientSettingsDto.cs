@@ -32,6 +32,9 @@ public class ClientSettingsDto(IClientSettings settings) : IClientSettings
     public bool PlayAudio => settings.PlayAudio;
     public string Layout => settings.Layout;
     public string Language => settings.Language;
+    public bool SnapAudio => settings.SnapAudio;
+    public string? SnapserverUrl => settings.SnapserverUrl;
+    public bool KeepAwake => settings.KeepAwake;
 
     // Fork addition: signals whether any account is configured so the client can prompt setup.
     // Settable (not forwarded) because it is derived from server state, not IClientSettings.

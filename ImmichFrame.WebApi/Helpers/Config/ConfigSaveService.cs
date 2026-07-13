@@ -152,6 +152,9 @@ public class ConfigSaveService(ConfigPathProvider pathProvider, IServerSettings 
         dst.ImageFill = src.ImageFill;
         dst.PlayAudio = src.PlayAudio;
         dst.Layout = src.Layout;
+        dst.SnapAudio = src.SnapAudio;
+        dst.SnapserverUrl = src.SnapserverUrl;
+        dst.KeepAwake = src.KeepAwake;
         dst.RenewImagesDuration = src.RenewImagesDuration;
         dst.Webcalendars = src.Webcalendars;
         dst.RefreshAlbumPeopleInterval = src.RefreshAlbumPeopleInterval;

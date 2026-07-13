@@ -42,6 +42,9 @@
 	"type": "module",
 	"dependencies": {
 		"@oazapfts/runtime": "^1.2.0",
-		"oidc-client-ts": "^3.5.0"
+		"libflacjs": "^5.4.0",
+		"oidc-client-ts": "^3.5.0",
+		"opus-decoder": "^0.7.11",
+		"standardized-audio-context": "^25.3.77"
 	}
 }
