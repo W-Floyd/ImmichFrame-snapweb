@@ -24,5 +24,19 @@ docker-build-prod:
 docker-prod:
 	docker compose -f ./docker/docker-compose.yml up --build -V --remove-orphans
 
+docker-deploy:
+	@test -n "$(REMOTE)" || (echo "Usage: make docker-deploy REMOTE=user@host COMPOSE=/path/to/docker-compose.yml"; exit 1)
+	$(eval GIT_SHA := $(shell git rev-parse --short HEAD))
+	docker buildx build --platform linux/amd64 --load \
+		-t ghcr.io/w-floyd/immichframe:main \
+		-t ghcr.io/w-floyd/immichframe:$(GIT_SHA) \
+		--build-arg VERSION=0.0.0.0 .
+	docker save ghcr.io/w-floyd/immichframe:main \
+		| (command -v pigz >/dev/null 2>&1 && pigz || gzip) \
+		| ssh $(REMOTE) "(command -v unpigz >/dev/null 2>&1 && unpigz || gunzip) | docker load \
+			&& docker tag ghcr.io/w-floyd/immichframe:main ghcr.io/immichframe/immichframe:latest \
+			&& docker tag ghcr.io/w-floyd/immichframe:main ghcr.io/w-floyd/immichframe-snapweb:latest \
+			&& docker compose -f $(COMPOSE) up -d --pull never --force-recreate"
+
 docker-prune:
 	docker system prune -a

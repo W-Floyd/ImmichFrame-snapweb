@@ -23,7 +23,7 @@ ENV APP_VERSION=$VERSION
 # Publish the app for the target architecture
 RUN dotnet publish --runtime linux-${TARGETARCH} --self-contained false -p:AssemblyVersion=$VERSION -o /app
 
-# Stage 3: Build frontend with Node.js
+# Stage 3: Build ImmichFrame frontend with Node.js
 FROM node:22-alpine AS build-node
 
 USER node
@@ -48,8 +48,9 @@ ENV APP_VERSION=$VERSION
 COPY --from=publish-api /app ./
 COPY --from=build-node /app/build ./wwwroot
 
-# Set non-privileged user
+# Create config directory with correct ownership before dropping privileges
 ARG APP_UID=1000
+RUN mkdir -p /app/Config && chown $APP_UID /app/Config
 USER $APP_UID
 
 ENTRYPOINT ["dotnet", "ImmichFrame.WebApi.dll"]
