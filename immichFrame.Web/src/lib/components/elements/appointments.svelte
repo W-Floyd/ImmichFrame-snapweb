@@ -41,7 +41,7 @@
 		if (appointmentRequest.status == 200) {
 			appointments = appointmentRequest.data;
 
-			appointments = appointmentRequest.data.sort((a, b) => {
+			appointments = appointmentRequest.data.sort((a: api.IAppointment, b: api.IAppointment) => {
 				return new Date(a.startTime ?? '').getTime() - new Date(b.startTime ?? '').getTime();
 			});
 		}

@@ -32,4 +32,8 @@ public class ClientSettingsDto(IClientSettings settings) : IClientSettings
     public bool PlayAudio => settings.PlayAudio;
     public string Layout => settings.Layout;
     public string Language => settings.Language;
+
+    // Fork addition: signals whether any account is configured so the client can prompt setup.
+    // Settable (not forwarded) because it is derived from server state, not IClientSettings.
+    public bool Configured { get; set; } = true;
 }
