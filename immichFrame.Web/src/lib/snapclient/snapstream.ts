@@ -28,6 +28,18 @@ interface IAudioContextPatched extends IAudioContext {
 }
 
 class AudioContextPatched extends AudioContext implements IAudioContextPatched {
+    // standardized-audio-context doesn't expose getOutputTimestamp; reach into the
+    // native context so TimeProvider.now() reads the actual output position rather
+    // than falling back to currentTime (render position), which hides output-latency
+    // drift from the sync loop.
+    get getOutputTimestamp(): (() => AudioTimestamp) | undefined {
+        const ctx = (<any>this)._nativeAudioContext;
+        if (ctx && typeof ctx.getOutputTimestamp === "function") {
+            return () => ctx.getOutputTimestamp();
+        }
+        return undefined;
+    }
+
     get outputLatency(): number {
         const ctx = (<any>this)._nativeAudioContext;
         if (ctx && ctx.outputLatency !== undefined) {
