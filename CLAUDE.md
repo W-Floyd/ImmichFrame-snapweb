@@ -1,5 +1,24 @@
 # ImmichFrame – Claude Instructions
 
+## Fork Versioning Rule
+
+This repo is a fork of `immichFrame/ImmichFrame` (remote `upstream`). Fork releases are tagged on top of upstream release tags:
+
+- **Fourth segment = 100 + fork iteration, reset on each new upstream base.**
+  - First fork release on upstream `v1.0.37.0` → `v1.0.37.100`
+  - Subsequent fork-only releases → `v1.0.37.101`, `v1.0.37.102`, …
+  - After merging upstream `v1.0.38.0` → next fork release is `v1.0.38.100`
+- Never use pre-release suffixes (`v1.0.37.0-fork.1`): semver sorts them *before* the base release, breaking Docker tag ordering and update checkers. The `100+` segment keeps plain numeric comparison correct (`.101 > .100 > .2 > .0`).
+- If an upstream *patch* release (e.g. `v1.0.37.1`) is merged, do not encode it in the number — just bump to the next free `.10x` and record the base in the tag message.
+- **Tags are annotated and self-documenting**: state the upstream base tag (plus `upstream/main @<sha>` if unreleased upstream commits are included) and summarize the fork changes. Example:
+
+  ```
+  git tag -a v1.0.37.101 -m "Fork release on upstream v1.0.37.0 + upstream/main @c401115
+
+  - fix: getOutputTimestamp passthrough (snapclient clock drift)
+  - merged upstream clientIdentifier feature (#688)"
+  ```
+
 ## Release Writeup Rule
 
 When asked to create a release writeup or release notes, follow this process and format:
