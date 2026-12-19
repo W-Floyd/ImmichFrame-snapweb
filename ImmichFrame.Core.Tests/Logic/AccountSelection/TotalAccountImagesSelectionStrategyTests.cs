@@ -22,11 +22,7 @@ namespace ImmichFrame.Core.Tests.Logic.AccountSelection
         }
 
         private TotalAccountImagesSelectionStrategy CreateStrategy(params IAccountImmichFrameLogic[] accounts)
-        {
-            var strategy = new TotalAccountImagesSelectionStrategy(NullLogger<TotalAccountImagesSelectionStrategy>.Instance, _mockTracker.Object);
-            strategy.Initialize(accounts.ToList());
-            return strategy;
-        }
+            => new(NullLogger<TotalAccountImagesSelectionStrategy>.Instance, _mockTracker.Object, accounts.ToList());
 
         private static Mock<IAccountImmichFrameLogic> CreateAccount(long totalAssets, IEnumerable<AssetResponseDto> assets)
         {

@@ -10,7 +10,7 @@ ImmichFrame supports OpenID Connect (OIDC) for single sign-on. This guide walks 
 
 When OIDC is configured, ImmichFrame can:
 
-- Protect the **settings page** — users must sign in before they can change any configuration.
+- Protect the **admin page (/admin)** — users must sign in before they can change any configuration.
 - Optionally protect the **frame itself** — the slideshow won't start until the user authenticates (useful if the frame is accessible on the open internet).
 
 :::warning HTTPS required
@@ -86,7 +86,7 @@ General:
 | `OidcAuthority` | The issuer URL from Authentik. Must end with a `/`. |
 | `OidcClientId` | The Client ID you chose in step 1. |
 | `OidcScopes` | Scopes to request. `openid profile` is sufficient for authentication. |
-| `OidcProtectFrame` | When `true`, the slideshow itself requires login. When `false`, only the settings page is protected. |
+| `OidcProtectFrame` | When `true`, the slideshow itself requires login. When `false`, only the admin page (/admin) is protected. |
 
 ## 6. Verify
 
@@ -102,4 +102,4 @@ Navigate to your ImmichFrame URL. If everything is configured correctly:
 
 **Blank page after callback** — The authority URL is wrong or unreachable from the browser. Open the `.well-known/openid-configuration` URL directly to confirm it returns JSON.
 
-**Settings page loops back to login** — The access token may have expired or the scopes don't include `openid`. Make sure `OidcScopes` contains at least `openid profile`.
+**Admin page loops back to login** — The access token may have expired or the scopes don't include `openid`. Make sure `OidcScopes` contains at least `openid profile`.

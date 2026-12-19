@@ -1,11 +1,10 @@
 ﻿using System.Text.Json.Serialization;
 using ImmichFrame.Core.Interfaces;
-using ImmichFrame.WebApi.Helpers;
 using YamlDotNet.Serialization;
 
 namespace ImmichFrame.WebApi.Models;
 
-public class ServerSettings : IServerSettings, IConfigSettable
+public class ServerSettings : IServerSettings
 {
     [YamlMember(Alias = "General")]
     [JsonPropertyName("General")]
@@ -13,7 +12,7 @@ public class ServerSettings : IServerSettings, IConfigSettable
 
     [YamlMember(Alias = "Accounts")]
     [JsonPropertyName("Accounts")]
-    public IEnumerable<ServerAccountSettings> AccountsImpl { get; set; } = [];
+    public IEnumerable<ServerAccountSettings> AccountsImpl { get; set; }
 
     //Covariance not allowed on interface impls
     [JsonIgnore]
@@ -35,7 +34,7 @@ public class ServerSettings : IServerSettings, IConfigSettable
     }
 }
 
-public class GeneralSettings : IGeneralSettings, IConfigSettable
+public class GeneralSettings : IGeneralSettings
 {
     public bool DownloadImages { get; set; } = false;
     public string Language { get; set; } = "en";
@@ -63,10 +62,14 @@ public class GeneralSettings : IGeneralSettings, IConfigSettable
     public bool ImagePan { get; set; } = false;
     public bool ImageFill { get; set; } = false;
     public bool PlayAudio { get; set; } = false;
-    public string Layout { get; set; } = "splitview";
     public bool SnapAudio { get; set; } = false;
     public string? SnapserverUrl { get; set; }
     public bool KeepAwake { get; set; } = false;
+    public string? OidcAuthority { get; set; }
+    public string? OidcClientId { get; set; }
+    public string? OidcScopes { get; set; }
+    public bool OidcProtectFrame { get; set; } = false;
+    public string Layout { get; set; } = "splitview";
     public int RenewImagesDuration { get; set; } = 30;
     public List<string> Webcalendars { get; set; } = new();
     public int RefreshAlbumPeopleInterval { get; set; } = 12;
@@ -75,20 +78,19 @@ public class GeneralSettings : IGeneralSettings, IConfigSettable
     public string? WeatherLatLong { get; set; } = "40.7128,74.0060";
     public string? Webhook { get; set; }
     public string? AuthenticationSecret { get; set; }
-    public string? OidcAuthority { get; set; }
-    public string? OidcClientId { get; set; }
-    public string? OidcScopes { get; set; }
-    public bool OidcProtectFrame { get; set; } = false;
+    public string? AdminPassword { get; set; }
 
     public void Validate() { }
 }
 
-public class ServerAccountSettings : IAccountSettings, IConfigSettable
+public class ServerAccountSettings : IAccountSettings
 {
     public string ImmichServerUrl { get; set; } = string.Empty;
     public string ApiKey { get; set; } = string.Empty;
     public string? ApiKeyFile { get; set; } = null;
     public bool ShowMemories { get; set; } = false;
+    public bool ShowOnThisDayMemories { get; set; } = true;
+    public bool ShowBirthdayMemories { get; set; } = true;
     public bool ShowFavorites { get; set; } = false;
     public bool ShowArchived { get; set; } = false;
     public bool ShowVideos { get; set; } = false;

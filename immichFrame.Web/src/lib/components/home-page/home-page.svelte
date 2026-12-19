@@ -8,6 +8,7 @@
 	import AssetComponent from '../elements/asset-component.svelte';
 	import type AssetComponentInstance from '../elements/asset-component.svelte';
 	import { configStore } from '$lib/stores/config.store';
+	import { applyBaseFontSize, applyFrameColors } from '$lib/hooks/useTheme';
 	import ErrorElement from '../elements/error-element.svelte';
 	import Clock from '../elements/clock.svelte';
 	import Appointments from '../elements/appointments.svelte';
@@ -467,6 +468,11 @@
 		}
 	}
 
+	// The configured theme applies to the slideshow only — the admin UI keeps
+	// the @immich/ui defaults.
+	$effect(() => applyFrameColors($configStore));
+	$effect(() => applyBaseFontSize($configStore.baseFontSize));
+
 	onMount(() => {
 		// OIDC gate: check auth async before revealing the frame
 		(async () => {
@@ -591,7 +597,6 @@
 				}
 			}
 		}, RELOAD_ON_ERROR_MS);
-
 
 		unsubscribeRestart = restartProgress.subscribe((value) => {
 			if (value) {
@@ -755,11 +760,6 @@
 			bind:status={progressBarStatus}
 			bind:infoVisible
 			overlayVisible={cursorVisible}
-			goToSettings={() => {
-				const secret = $authSecretStore;
-				const params = secret ? `?authsecret=${encodeURIComponent(secret)}` : '';
-				goto(`/settings${params}`);
-			}}
 		/>
 
 		<ProgressBar

@@ -22,14 +22,8 @@ namespace ImmichFrame.Core.Interfaces
 
     }
 
-    public interface IReloadableLogic
-    {
-        void Reload(IEnumerable<IAccountSettings> accounts);
-    }
-
     public interface IAccountSelectionStrategy
     {
-        void Initialize(IList<IAccountImmichFrameLogic> accounts);
         Task<(IAccountImmichFrameLogic, AssetResponseDto)?> GetNextAsset();
         Task<IEnumerable<(IAccountImmichFrameLogic, AssetResponseDto)>> GetAssets();
         T ForAsset<T>(Guid assetId, Func<IAccountImmichFrameLogic, T> f);

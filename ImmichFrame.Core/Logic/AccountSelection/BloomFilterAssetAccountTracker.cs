@@ -36,11 +36,6 @@ public class BloomFilterAssetAccountTracker(ILogger<BloomFilterAssetAccountTrack
         return FilterBuilder.Build(await account.GetTotalAssets());
     }
 
-    public void Reset()
-    {
-        logicToFilter.Clear();
-    }
-
     public T ForAsset<T>(Guid assetId, Func<IAccountImmichFrameLogic, T> f)
     {
         foreach (var entry in logicToFilter)
