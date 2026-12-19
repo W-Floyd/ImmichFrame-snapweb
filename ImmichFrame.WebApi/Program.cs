@@ -180,6 +180,15 @@ app.MapControllers();
 
 app.MapFallbackToFile("/index.html");
 
+// JwtBearer options are cached per scheme; drop them so OIDC setting changes apply without restart
+{
+    var jwtOptionsCache = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitorCache<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>>();
+    app.Services.GetRequiredService<ISettingsProvider>().SettingsChanged += (_, e) =>
+    {
+        if (e.GeneralChanged) jwtOptionsCache.TryRemove("OidcBearer");
+    };
+}
+
 // Skipped when tests replace ISettingsProvider with a stub
 if (app.Services.GetRequiredService<ISettingsProvider>() is SettingsService settingsService)
 {
